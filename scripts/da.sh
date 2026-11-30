@@ -34,7 +34,7 @@ case "$STEP" in
     ;;
   ftp)
     echo "== Konta FTP $DOMAIN (przed)"; da GET "CMD_API_FTP?domain=$DOMAIN" | dec | mask
-    if da GET "CMD_API_FTP?domain=$DOMAIN" | dec | grep -q '^gh='; then ACTION=modify; else ACTION=create; fi
+    if da GET "CMD_API_FTP?domain=$DOMAIN" | dec | grep -qE '^gh(@|=)'; then ACTION=modify; else ACTION=create; fi
     echo "== FTP gh@$DOMAIN: $ACTION"
     da POST CMD_API_FTP --data-urlencode action=$ACTION --data-urlencode domain=$DOMAIN \
       --data-urlencode user=gh --data-urlencode type=domain \
