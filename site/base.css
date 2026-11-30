@@ -339,3 +339,62 @@ p{margin:0}
   .about h1,.legal h1{font-size:32px}
   .includes-h{font-size:22px}
 }
+
+/* === Kontakt / formularz === */
+#kontakt{scroll-margin-top:16px}
+.contact__grid{display:grid;grid-template-columns:5fr 7fr;gap:72px;align-items:start}
+.contact__alt{margin-top:22px;color:var(--muted)}
+.cform{display:grid;gap:18px;padding:32px}
+.cform__note{background:var(--tint);border:1px solid var(--tintb);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.5;color:var(--dark)}
+.cform__note strong{font-weight:600}
+.cform__row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.field{display:grid;gap:6px;min-width:0}
+.field label{font-weight:600;font-size:15px}
+.field .opt{font-weight:400;color:var(--muted)}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field select,.field textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1px solid #C9C1B1;border-radius:8px;padding:12px 14px;min-height:48px}
+.field textarea{resize:vertical;min-height:130px}
+.field select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--green) 50%),linear-gradient(135deg,var(--green) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:40px}
+.field input:focus-visible,.field select:focus-visible,.field textarea:focus-visible{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+.field [aria-invalid=true]{border-color:#B3261E;background:#FFF8F7}
+.field__err{color:#B3261E;font-size:14px;line-height:1.4;min-height:0}
+.field__err:empty{display:none}
+.field--check{grid-template-columns:22px 1fr;column-gap:12px;align-items:start}
+.field--check input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--green)}
+.field--check label{font-weight:400;font-size:15px;line-height:1.5}
+.field--check .field__err{grid-column:2}
+.field a,.cform__rodo a{color:var(--green);text-decoration:underline;text-underline-offset:2px}
+.cform__rodo{font-size:13px;line-height:1.55;color:var(--muted)}
+.cform__req{font-size:13px;color:var(--muted);margin-top:-6px}
+.hp{position:absolute!important;left:-10000px;width:1px;height:1px;overflow:hidden}
+.cform__status:empty{display:none}
+.cform__status{border-radius:10px;padding:14px 16px;font-size:15px;line-height:1.5}
+.cform__status:focus{outline:none}
+.cform__status.is-ok{background:var(--tint);border:1px solid var(--green);color:var(--dark)}
+.cform__status.is-info{background:#FFF7E6;border:1px solid #E2C27A;color:#4A3A12}
+.cform__status.is-err{background:#FFF1F0;border:1px solid #E3A39D;color:#7A1F17}
+.cform__status a{color:inherit;text-decoration:underline}
+.cform button[disabled]{opacity:.7;cursor:progress}
+@media (max-width:900px){.contact__grid{grid-template-columns:1fr;gap:28px}}
+@media (max-width:600px){.cform{padding:20px}.cform__row{grid-template-columns:1fr}}
+
+/* === Dokumenty prawne === */
+.legal-doc{max-width:760px;font-size:17px;line-height:1.7}
+.legal-doc h1{font-size:38px;line-height:1.2;margin-bottom:12px}
+.legal-doc h2{font-size:25px;line-height:1.3;margin:44px 0 12px}
+.legal-doc h3{font-size:19px;margin:28px 0 8px}
+.legal-doc p,.legal-doc ul,.legal-doc ol,.legal-doc blockquote,.legal-doc .table-wrap{margin:0 0 14px}
+.legal-doc ul,.legal-doc ol{padding-left:24px}
+.legal-doc li{margin:6px 0}
+.legal-doc li>ul,.legal-doc li>ol{margin:6px 0 0}
+.legal-doc strong{font-weight:600}
+.legal-doc a{color:var(--green);text-decoration:underline}
+.legal-doc hr{border:0;border-top:1px solid var(--line);margin:40px 0}
+.legal-doc blockquote{border-left:3px solid var(--green);background:var(--white);padding:14px 18px;border-radius:0 10px 10px 0}
+.legal-doc .table-wrap{overflow-x:auto}
+.legal-doc table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5;background:var(--white)}
+.legal-doc th,.legal-doc td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+.legal-doc th{background:var(--tint);font-weight:600}
+.legal-doc__draft{font-size:14px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:24px!important}
+mark.todo{background:#FFF1C2;color:#5A4500;border:1px dashed #D8B44A;border-radius:6px;padding:1px 6px;font-size:.92em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.todo__l{white-space:nowrap;font-weight:700;font-size:.78em;text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:600px){.legal-doc{font-size:16px}.legal-doc h1{font-size:30px}.legal-doc h2{font-size:21px}}

@@ -1,2 +1,7 @@
 .env
 *.env
+
+# Formularz: prawdziwa konfiguracja i licznik limitu nie trafiają do repo
+site/config.php
+site/_rl/
+stajkowski-config.php
