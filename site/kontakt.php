@@ -1,6 +1,7 @@
 <?php
-// Formularz kontaktowy stajkowski.pl. Nic nie zapisuje (poza tymczasowym, zahaszowanym
-// licznikiem limitu na IP, usuwanym po RATE_WINDOW). Wysyła e-mail przez mail().
+// Formularz kontaktowy stajkowski.pl. Nic nie zapisuje poza tymczasowym licznikiem limitu:
+// HMAC-SHA256(IP, RATE_SALT) + znaczniki czasu, usuwany przy KAŻDYM żądaniu po RATE_WINDOW (1 godz.).
+// Wysyła e-mail przez mail().
 declare(strict_types=1);
 
 header('X-Robots-Tag: noindex, nofollow');
@@ -11,11 +12,12 @@ const FIELD_MSG = [
     'email'     => 'Wpisz poprawny adres e-mail.',
     'telefon'   => 'Wpisz poprawny numer telefonu albo zostaw pole puste.',
     'wiadomosc' => 'Napisz kilka słów wiadomości (do 3000 znaków).',
-    'zgoda'     => 'Zaznacz akceptację informacji o danych.',
+    'info'      => 'Potwierdź, że znasz informację o danych.',
 ];
 const TOPICS = ['konsultacja' => 'Konsultacja online (200 zł)', 'pakiet' => 'Pakiet', 'pytanie' => 'Pytanie'];
 const IG = 'https://www.instagram.com/kacper.stajkowski/';
-const MSG_INACTIVE = 'Formularz będzie aktywny wkrótce. Do tego czasu napisz do mnie na Instagramie.';
+const NO_HEALTH = 'Nie wysyłaj tam informacji o zdrowiu ani wyników badań.';
+const MSG_INACTIVE = 'Formularz będzie aktywny wkrótce. Do tego czasu napisz do mnie na Instagramie. ' . NO_HEALTH;
 
 function wants_json(): bool {
     return stripos($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json') !== false;
@@ -39,7 +41,7 @@ function respond(int $code, array $data, ?string $redirect = null): void {
     $items = '';
     foreach (($data['fields'] ?? []) as $m) { $items .= '<li>' . $h($m) . '</li>'; }
     $ig = (($data['error'] ?? '') === 'inactive' || ($data['error'] ?? '') === 'server')
-        ? '<p><a class="link" href="' . IG . '" rel="noopener">Napisz na Instagramie: @kacper.stajkowski</a></p>' : '';
+        ? '<p><a class="link" href="' . IG . '" rel="noopener">Napisz na Instagramie: @kacper.stajkowski</a></p>' : '';   // komunikat zawiera już NO_HEALTH
     echo '<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
        . '<meta name="robots" content="noindex, nofollow"><title>Formularz | Dietoterapia Kacper Stajkowski</title>'
        . '<link rel="stylesheet" href="/base.css"></head><body><main id="main"><section class="legal bg-cream"><div class="container">'
@@ -56,10 +58,30 @@ function load_config(): array {
     return [];
 }
 
+function rate_dirs(): array {
+    return [dirname(__DIR__) . '/stajkowski-ratelimit', __DIR__ . '/_rl'];
+}
+
+// Usuwa liczniki starsze niż okno limitu. Wywoływane na początku KAŻDEGO żądania.
+function purge_rate(int $window): void {
+    $now = time();
+    foreach (rate_dirs() as $d) {
+        if (!is_dir($d)) continue;
+        foreach (glob($d . '/*.rl') ?: [] as $f) {
+            $m = @filemtime($f);
+            if ($m === false || $m < $now - $window) @unlink($f);
+        }
+    }
+}
+
 function clean_line(string $s, int $max): string {
     $s = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $s) ?? '';   // usuwa CR/LF i znaki sterujące
     return mb_substr(trim($s), 0, $max);
 }
+
+$cfg = load_config();
+$window = max(60, (int)($cfg['RATE_WINDOW'] ?? 3600));
+purge_rate($window);
 
 // --- tylko POST ---
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -67,10 +89,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     respond(405, ['ok' => false, 'error' => 'method', 'message' => 'Ten adres przyjmuje tylko wysyłkę formularza.']);
 }
 
-$cfg = load_config();
 $recipient = trim((string)($cfg['RECIPIENT'] ?? ''));
+$salt = (string)($cfg['RATE_SALT'] ?? '');
 $active = $recipient !== '' && stripos($recipient, 'UZUPE') === false
-    && filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false;
+    && filter_var($recipient, FILTER_VALIDATE_EMAIL) !== false
+    && strlen($salt) >= 16 && stripos($salt, 'UZUPE') === false;   // bez soli formularz zostaje nieaktywny
 
 // --- formularz nieaktywny: nic nie wysyłamy, nic nie zapisujemy ---
 if (!$active) {
@@ -91,14 +114,14 @@ $phone = clean_line((string)($_POST['telefon'] ?? ''), 30);
 $topic = (string)($_POST['temat'] ?? 'konsultacja');
 $msg   = str_replace(["\r\n", "\r"], "\n", (string)($_POST['wiadomosc'] ?? ''));
 $msg   = trim(preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', '', $msg) ?? '');
-$consent = ($_POST['zgoda'] ?? '') === '1';
+$consent = ($_POST['info'] ?? '') === '1';
 
 $err = [];
 if ($name === '' || !mb_check_encoding($name, 'UTF-8')) $err['imie'] = FIELD_MSG['imie'];
 if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) $err['email'] = FIELD_MSG['email'];
 if ($phone !== '' && !preg_match('/^[0-9 +()\-]{6,20}$/', $phone)) $err['telefon'] = FIELD_MSG['telefon'];
 if (mb_strlen($msg) < 5 || mb_strlen($msg) > 3000 || !mb_check_encoding($msg, 'UTF-8')) $err['wiadomosc'] = FIELD_MSG['wiadomosc'];
-if (!$consent) $err['zgoda'] = FIELD_MSG['zgoda'];
+if (!$consent) $err['info'] = FIELD_MSG['info'];
 if (!isset(TOPICS[$topic])) $topic = 'pytanie';
 if ($err) {
     respond(422, ['ok' => false, 'error' => 'validation', 'fields' => $err, 'message' => 'Popraw zaznaczone pola i wyślij ponownie.']);
@@ -106,7 +129,7 @@ if ($err) {
 
 // --- limit na IP (plik poza public_html, a jeśli się nie da – katalog _rl z deny-all) ---
 function rate_dir(): ?string {
-    foreach ([dirname(__DIR__) . '/stajkowski-ratelimit', __DIR__ . '/_rl'] as $d) {
+    foreach (rate_dirs() as $d) {
         if (!is_dir($d)) @mkdir($d, 0700, true);
         if (is_dir($d) && is_writable($d)) {
             if (str_starts_with($d, __DIR__) && !is_file($d . '/.htaccess')) {
@@ -118,12 +141,10 @@ function rate_dir(): ?string {
     return null;
 }
 $limit = (int)($cfg['RATE_LIMIT'] ?? 5);
-$window = (int)($cfg['RATE_WINDOW'] ?? 3600);
 $dir = rate_dir();
 if ($dir !== null) {
     $now = time();
-    foreach (glob($dir . '/*.rl') ?: [] as $f) { if (@filemtime($f) < $now - $window) @unlink($f); }
-    $key = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . '|' . __DIR__);   // bez jawnego IP
+    $key = hash_hmac('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? ''), $salt);   // HMAC z tajną solą, bez jawnego IP
     $file = $dir . '/' . $key . '.rl';
     $fh = @fopen($file, 'c+');
     if ($fh) {
@@ -163,6 +184,6 @@ $headers = [
 $ok = @mail($recipient, $enc($subject), chunk_split(base64_encode($body)), $headers, '-f' . $from);
 
 if (!$ok) {
-    respond(500, ['ok' => false, 'error' => 'server', 'message' => 'Nie udało się wysłać wiadomości. Spróbuj ponownie później albo napisz na Instagramie.']);
+    respond(500, ['ok' => false, 'error' => 'server', 'message' => 'Nie udało się wysłać wiadomości. Spróbuj ponownie później albo napisz na Instagramie. ' . NO_HEALTH]);
 }
 respond(200, ['ok' => true, 'message' => 'Dziękuję! Wiadomość wysłana. Odpiszę na podany e-mail.'], '/dziekuje/');
