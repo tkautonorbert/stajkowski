@@ -19,6 +19,10 @@ ErrorDocument 404 /404.html
 <FilesMatch "^(config|config\.example|stajkowski-config)\.php$">
   Require all denied
 </FilesMatch>
+<Files ".ftp-deploy-sync-state.json">
+  Require all denied
+</Files>
+RedirectMatch 404 ^/\.ftp-deploy-sync-state\.json$
 RedirectMatch 404 ^/_rl(/|$)
 
 <IfModule mod_headers.c>
