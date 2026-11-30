@@ -1,0 +1,22 @@
+name: setup-directadmin
+on:
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "show | domain | ftp | ssl | sslshow"
+        required: true
+        default: show
+permissions:
+  contents: read
+jobs:
+  da:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: DirectAdmin ${{ inputs.step }}
+        env:
+          DA_URL: ${{ secrets.DA_URL }}
+          DA_USER: ${{ secrets.DA_USER }}
+          DA_PASS: ${{ secrets.DA_PASS }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: bash scripts/da.sh "${{ inputs.step }}"

@@ -1,0 +1,30 @@
+name: Deploy stajkowski.pl (SEOHOST FTP)
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/deploy.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sprawdź .htaccess i index.html
+        run: test -f site/.htaccess && test -f site/index.html
+      - name: FTP deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: h94.seohost.pl
+          username: gh@stajkowski.pl
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ./site/
+          server-dir: public_html/
+          dangerous-clean-slate: false
