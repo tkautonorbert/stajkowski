@@ -30,8 +30,8 @@
   if(!form||!window.fetch||!window.FormData)return;
   var t0=Date.now(),status=document.getElementById('cf-status'),btn=form.querySelector('button[type=submit]');
   var IG='https://www.instagram.com/kacper.stajkowski/';
-  var MSG={imie:'Wpisz imię.',email:'Wpisz poprawny adres e-mail.',telefon:'Wpisz poprawny numer telefonu albo zostaw pole puste.',wiadomosc:'Napisz kilka słów wiadomości.',zgoda:'Zaznacz akceptację informacji o danych.'};
-  var IDS={imie:'cf-name',email:'cf-email',telefon:'cf-phone',wiadomosc:'cf-msg',zgoda:'cf-ok'};
+  var MSG={imie:'Wpisz imię.',email:'Wpisz poprawny adres e-mail.',telefon:'Wpisz poprawny numer telefonu albo zostaw pole puste.',wiadomosc:'Napisz kilka słów wiadomości.',info:'Potwierdź, że znasz informację o danych.'};
+  var IDS={imie:'cf-name',email:'cf-email',telefon:'cf-phone',wiadomosc:'cf-msg',info:'cf-ok'};
   function setErr(name,msg){
     var el=document.getElementById(IDS[name]),er=document.getElementById(IDS[name]+'-err');
     if(!el||!er)return;
@@ -45,6 +45,7 @@
       status.appendChild(document.createTextNode(' '));
       var a=document.createElement('a');a.href=IG;a.rel='noopener';a.textContent='Napisz na Instagramie: @kacper.stajkowski';
       status.appendChild(a);
+      if(text.indexOf('zdrowiu')<0)status.appendChild(document.createTextNode('. Nie wysyłaj tam informacji o zdrowiu ani wyników badań.'));
     }
     status.focus({preventScroll:true});
     status.scrollIntoView({block:'nearest'});
@@ -55,7 +56,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email')))errs.email=MSG.email;
     if(v('telefon')&&!/^[0-9 +()\-]{6,20}$/.test(v('telefon')))errs.telefon=MSG.telefon;
     if(v('wiadomosc').length<5)errs.wiadomosc=MSG.wiadomosc;
-    if(!form.elements.zgoda.checked)errs.zgoda=MSG.zgoda;
+    if(!form.elements.info.checked)errs.info=MSG.info;
     return errs;
   }
   form.addEventListener('input',function(e){if(e.target.getAttribute('aria-invalid')){var n=e.target.name;var c=check();setErr(n,c[n]);}});
