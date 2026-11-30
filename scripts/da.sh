@@ -9,6 +9,8 @@ da() { # da GET|POST CMD [curl args...]
   curl -sS --max-time 120 -u "$DA_USER:$DA_PASS" -X "$method" "$@" "$DA_URL/$cmd"
 }
 mask() { sed -E 's/(pass(wd)?2?|password|key|certificate)=[^&]*/\1=***/Ig'; }
+# Tylko bezpieczne pola (nigdy klucz/cert): error, success, text, details, result
+safe() { grep -E '^(error|success|text|details|result)=' | grep -viE 'BEGIN|PRIVATE' | cut -c1-300; }
 dec() { python3 -c 'import sys,urllib.parse;s=sys.stdin.read();print(urllib.parse.unquote_plus(s).replace("&","\n"))'; }
 
 case "$STEP" in
@@ -48,10 +50,10 @@ case "$STEP" in
     da POST CMD_API_SSL --data-urlencode domain=$DOMAIN --data-urlencode action=save \
       --data-urlencode type=create --data-urlencode request=letsencrypt --data-urlencode name=$DOMAIN \
       --data-urlencode le_select0=$DOMAIN --data-urlencode le_select1=www.$DOMAIN \
-      --data-urlencode keysize=secp384r1 --data-urlencode encryption=sha256 --data-urlencode background=auto | dec | mask
+      --data-urlencode keysize=secp384r1 --data-urlencode encryption=sha256 --data-urlencode background=auto | dec | safe
     ;;
   sslshow)
-    da GET "CMD_API_SSL?domain=$DOMAIN" | dec | grep -viE 'key|-----' | mask | head -40
+    da GET "CMD_API_SSL?domain=$DOMAIN" | dec | grep -E '^(Issuer_CN|Not After|Not Before|Subject|force_ssl|issuer_simple|ssl_on|error|text)=' | grep -viE 'BEGIN|PRIVATE' 
     echo "== Cert na porcie 443 (SNI $DOMAIN @ h94)"
     echo | timeout 20 openssl s_client -connect h94.seohost.pl:443 -servername $DOMAIN 2>/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName 2>/dev/null || echo "brak certu"
     ;;
